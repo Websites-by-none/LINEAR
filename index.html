@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linear — From idea to shipped product · Independent concept redesign</title>
+<meta name="description" content="An independent concept redesign of Linear's marketing website: a product development system for teams and AI agents. Not affiliated with Linear.">
+<meta name="theme-color" content="#0b0626">
+<script>document.documentElement.classList.add('js');</script>
+
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2">
+<link rel="preload" as="image" href="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_151305_25ef1f45-0886-491c-a7a8-81e296402d5a.png&w=2400&q=85">
+
+<!-- Three.js 0.170.0 import map -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<style>
+/* ==========================================================================
+   FONTS
+   ========================================================================== */
+@font-face{font-family:'Inter Tight';src:url(https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Instrument Serif';src:url(https://fonts.gstatic.com/s/instrumentserif/v5/jizHRFtNs2ka5fXjeivQ4LroWlx-6zAjjH7M.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Fira Code';src:url(https://fonts.gstatic.com/s/firacode/v27/uU9eCBsR6Z2vfE9aq3bL0fxyUs4tcw4W_D1sJVD7Ng.woff2) format('woff2');font-weight:300 700;font-style:normal;font-display:swap}
+
+/* ==========================================================================
+   DESIGN TOKENS
+   ========================================================================== */
+:root{
+  --text:#f4f2ff;
+  --text-2:rgba(236,232,255,.72);
+  --text-3:rgba(220,214,255,.5);
+  --peri:#6f78ff;
+  --peri-2:#8d94ff;
+  --navy:#0d0830;
+  --border:rgba(196,178,255,.15);
+  --border-strong:rgba(196,178,255,.3);
+  --glass:linear-gradient(180deg,rgba(40,28,104,.42),rgba(16,10,52,.58));
+  --ease:cubic-bezier(.2,.75,.2,1);
+  --u:calc(100vw / 1440);           /* reference scale (overridden by JS) */
+  --nav-h:72px;
+  --sans:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --serif:'Instrument Serif','Times New Roman',serif;
+  --mono:'Fira Code',ui-monospace,Menlo,monospace;
+}
+
+/* ==========================================================================
+   BASE
+   ========================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) - 10px);-webkit-text-size-adjust:100%}
+body{margin:0;background:#0b0626;color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.5;overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,h4,p,ul,ol,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img,video,canvas,svg{display:block;max-width:100%}
+em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em;font-size:1.06em}
+:focus-visible{outline:2px solid #b9a8ff;outline-offset:3px;border-radius:8px}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.skip{position:fixed;left:12px;top:-60px;z-index:200;background:#f4f2ff;color:#160c40;padding:10px 16px;border-radius:10px;font-weight:500;transition:top .2s}
+.skip:focus{top:12px}
+.container{width:100%;max-width:1280px;margin:0 auto;padding:0 clamp(20px,4vw,56px)}
+.mono{font-family:var(--mono)}
+
+/* ==========================================================================
+   FIXED BACKGROUND SCENE (day pond → violet → night pond)
+   ========================================================================== */
+#scene{position:fixed;inset:0;z-index:0;overflow:hidden;background:#0b0626;pointer-events:none}
+.layer{position:absolute;inset:0;transform-origin:50% 50%}
+#dayLayer{will-change:opacity,transform}
+#dayLayer img,#dayLayer video,#lens{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}
+#pondVideo{opacity:0;transition:opacity .8s ease}
+#pondVideo.on{opacity:1}
+#lens{opacity:0;transition:opacity .8s ease}
+#lens.ready{opacity:1}
+#violetLayer{background:linear-gradient(180deg,#160c40 0%,#0b0626 100%);opacity:0;will-change:opacity}
+#nightLayer{opacity:0;will-change:opacity}
+#nightLayer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}
+#nightLayer .shade{position:absolute;inset:0;background:rgba(7,4,28,.5)}
+
+#koi{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+main,footer{position:relative;z-index:2}
+
+/* ==========================================================================
+   NAVIGATION
+   ========================================================================== */
+.nav{position:fixed;top:0;left:0;right:0;z-index:60;height:var(--nav-h);transition:background .45s ease,border-color .45s ease,backdrop-filter .45s ease}
+.nav::before{content:"";position:absolute;inset:0;border-bottom:1px solid transparent;transition:inherit;pointer-events:none}
+.nav.scrolled{background:rgba(13,8,48,.72);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+.nav.scrolled::before{border-color:var(--border)}
+.nav-inner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.02em;color:#fff}
+.brand-mark{width:22px;height:22px;border-radius:7px;border:1.5px solid rgba(255,255,255,.9);position:relative;display:inline-block}
+.brand-mark::after{content:"";position:absolute;left:4px;right:4px;top:4px;bottom:4px;border-radius:3px;background:linear-gradient(135deg,#fff 0 50%,transparent 50%)}
+.nav-center{display:flex;align-items:center;gap:6px}
+.nav-link{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font-size:15px;font-weight:450;color:rgba(255,255,255,.88);transition:background .2s,color .2s}
+.nav-link:hover,.nav-link[aria-expanded="true"]{background:rgba(255,255,255,.1);color:#fff}
+.nav-right{display:flex;align-items:center;gap:8px}
+.has-menu{position:relative}
+.dropdown{position:absolute;top:calc(100% + 10px);left:50%;translate:-50% 6px;min-width:260px;padding:8px;border-radius:18px;background:rgba(18,11,58,.92);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid var(--border-strong);opacity:0;visibility:hidden;transition:opacity .25s var(--ease),translate .25s var(--ease),visibility .25s}
+.has-menu.open .dropdown{opacity:1;visibility:visible;translate:-50% 0}
+.dropdown a{display:block;padding:10px 12px;border-radius:12px;transition:background .2s}
+.dropdown a:hover{background:rgba(141,148,255,.14)}
+.dropdown strong{display:block;font-weight:500;font-size:15px}
+.dropdown span{display:block;font-size:13px;color:var(--text-3)}
+.chev{width:10px;height:10px;transition:rotate .25s}
+.has-menu.open .chev{rotate:180deg}
+.burger{display:none;width:44px;height:44px;border-radius:12px;align-items:center;justify-content:center;border:1px solid var(--border-strong);background:rgba(255,255,255,.06)}
+.burger span{display:block;width:18px;height:1.5px;background:#fff;position:relative;transition:background .2s}
+.burger span::before,.burger span::after{content:"";position:absolute;left:0;width:18px;height:1.5px;background:#fff;transition:transform .3s var(--ease)}
+.burger span::before{top:-6px}.burger span::after{top:6px}
+.burger[aria-expanded="true"] span{background:transparent}
+.burger[aria-expanded="true"] span::before{transform:translateY(6px) rotate(45deg)}
+.burger[aria-expanded="true"] span::after{transform:translateY(-6px) rotate(-45deg)}
+.mobile-menu{position:fixed;top:var(--nav-h);left:12px;right:12px;z-index:59;padding:14px;border-radius:22px;background:rgba(16,10,52,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid var(--border-strong);max-height:calc(100svh - var(--nav-h) - 24px);overflow:auto;animation:menuIn .35s var(--ease)}
+@keyframes menuIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.mobile-menu a.m-link{display:flex;justify-content:space-between;align-items:center;padding:14px 12px;font-size:18px;font-weight:450;border-radius:12px}
+.mobile-menu a.m-link:hover{background:rgba(141,148,255,.14)}
+.mobile-menu .m-group{margin:6px 0;padding:6px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.mobile-menu .m-label{padding:8px 12px 2px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+.mobile-menu .m-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+
+/* ==========================================================================
+   BUTTONS · CHIPS · LABELS · LINKS
+   ========================================================================== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;font-size:15px;font-weight:500;letter-spacing:-.005em;white-space:nowrap;border:1px solid transparent;transition:transform .25s var(--ease),background .25s,border-color .25s,color .25s,box-shadow .25s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:#f4f2ff;color:#160c40}
+.btn-primary:hover{background:#fff;box-shadow:0 8px 30px -8px rgba(160,150,255,.55);transform:translateY(-1px)}
+.btn-secondary{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.btn-secondary:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.5);transform:translateY(-1px)}
+.btn-sm{min-height:38px;padding:0 16px;font-size:14px}
+.btn svg{width:14px;height:14px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--peri-2);opacity:.7}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:rgba(141,148,255,.08);font-size:12px;color:var(--text-2);white-space:nowrap}
+.chip.mono{font-family:var(--mono);font-size:11px}
+.arrow-link{display:inline-flex;align-items:center;gap:8px;font-weight:500;color:var(--text);padding:6px 0;border-bottom:1px solid var(--border-strong);transition:gap .25s var(--ease),border-color .25s,color .25s}
+.arrow-link:hover{gap:14px;border-color:var(--peri-2);color:#fff}
+.glass{background:var(--glass);border:1px solid var(--border);border-radius:24px;-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+
+/* ==========================================================================
+   REVEAL (IntersectionObserver)
+   ========================================================================== */
+.js .reveal{opacity:0;transform:translateY(24px);transition:opacity .95s var(--ease) var(--d,0ms),transform .95s var(--ease) var(--d,0ms),translate .35s var(--ease),border-color .3s,background .3s}
+.js .reveal.in{opacity:1;transform:none}
+
+/* ==========================================================================
+   SECTIONS — shared
+   ========================================================================== */
+.section{padding:clamp(88px,14vh,160px) 0;position:relative}
+.sec-head{max-width:820px;margin-bottom:clamp(40px,7vh,72px)}
+.sec-head h2,.final h2{font-size:clamp(38px,5.4vw,78px);font-weight:500;letter-spacing:-.04em;line-height:1.02;margin:18px 0 22px;text-wrap:balance}
+.lede{font-size:clamp(17px,1.4vw,20px);color:var(--text-2);max-width:60ch;line-height:1.55}
+
+/* ==========================================================================
+   HERO
+   ========================================================================== */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding:calc(var(--nav-h) + 40px) 0 calc(var(--u) * 72px)}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(13,8,48,.72) 0%,rgba(13,8,48,.34) 38%,rgba(13,8,48,0) 68%),linear-gradient(to right,rgba(13,8,48,.38),rgba(13,8,48,0) 60%);pointer-events:none}
+.hero-inner{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.hero-title{font-size:max(56px,calc(var(--u) * 112px));font-weight:500;letter-spacing:-.045em;line-height:.98;text-shadow:0 2px 40px rgba(13,8,48,.35)}
+.hero-title .line{display:block;overflow:hidden;white-space:nowrap;padding:.06em .08em .16em 0;margin-bottom:-.12em}
+.hero-title .line-inner{display:block}
+.hero-sub{margin-top:calc(var(--u) * 34px);max-width:30em;font-size:clamp(17px,calc(var(--u) * 21px),22px);color:rgba(244,242,255,.88);line-height:1.5;text-shadow:0 1px 20px rgba(13,8,48,.4)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:calc(var(--u) * 36px)}
+.scroll-card{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:20px;background:rgba(18,11,58,.34);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);min-width:236px;transition:background .3s,border-color .3s,transform .3s var(--ease)}
+.scroll-card:hover{background:rgba(18,11,58,.55);border-color:rgba(255,255,255,.4);transform:translateY(-2px)}
+.scroll-card .sc-icon{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);display:grid;place-items:center;flex:none;overflow:hidden}
+.scroll-card .sc-icon svg{width:16px;height:16px;animation:nudge 2.2s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+.scroll-card small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.scroll-card strong{display:block;font-weight:500;font-size:15px;line-height:1.3;margin-top:2px}
+
+/* ==========================================================================
+   SECTION 2 — PRODUCT SYSTEM CARDS
+   ========================================================================== */
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{position:relative;display:flex;flex-direction:column;padding:22px;border-radius:24px;background:var(--glass);border:1px solid var(--border);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);min-height:380px}
+.card:hover{translate:0 -6px;border-color:var(--border-strong);background:linear-gradient(180deg,rgba(54,40,132,.5),rgba(20,12,62,.62))}
+.card .num{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--text-3)}
+.card h3{font-size:26px;font-weight:500;letter-spacing:-.03em;margin:6px 0 8px}
+.card p{color:var(--text-2);font-size:15.5px;line-height:1.5}
+.viz{margin-top:auto;padding-top:26px}
+.viz-box{border-radius:16px;border:1px solid var(--border);background:rgba(10,6,38,.45);padding:14px;min-height:150px}
+.vrow{display:flex;align-items:center;gap:10px;padding:7px 0}
+.vrow+.vrow{border-top:1px solid rgba(196,178,255,.08)}
+.vrow .bar{height:6px;border-radius:3px;background:rgba(220,214,255,.22);flex:1;transition:background .3s}
+.card:hover .vrow .bar{background:rgba(141,148,255,.45)}
+.vrow code{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.pbar{height:6px;border-radius:3px;background:rgba(220,214,255,.12);overflow:hidden;flex:1}
+.pbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--peri),var(--peri-2));width:var(--w)}
+.vlabel{font-size:12px;color:var(--text-2);width:78px;flex:none}
+.bars{display:flex;align-items:flex-end;gap:7px;height:96px}
+.bars i{flex:1;height:var(--h);border-radius:4px 4px 2px 2px;background:rgba(141,148,255,.4);transition:background .3s}
+.bars i.now{background:var(--peri-2)}
+.bars i.next{background:transparent;border:1px dashed rgba(196,178,255,.35)}
+.card:hover .bars i{background:rgba(141,148,255,.6)}
+.bars-cap{display:flex;justify-content:space-between;margin-top:10px;font-family:var(--mono);font-size:10.5px;color:var(--text-3)}
+.section-foot{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;margin-top:36px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--text-3);font-size:14px}
+
+/* status + priority glyphs (used across sections) */
+.st{width:14px;height:14px;border-radius:50%;border:1.6px solid currentColor;display:inline-block;flex:none;position:relative}
+.st-backlog{color:#9a95c4;border-style:dashed}
+.st-todo{color:#c4b2ff}
+.st-prog{color:#f2c94c;background:conic-gradient(currentColor 0 50%,transparent 0)}
+.st-review{color:#5fd3a4;background:conic-gradient(currentColor 0 75%,transparent 0)}
+.st-done{color:#8d94ff;background:currentColor}
+.st-done::after{content:"";position:absolute;left:3.5px;top:1.5px;width:3px;height:6px;border:solid #160c40;border-width:0 1.6px 1.6px 0;transform:rotate(40deg)}
+.pri{display:inline-flex;align-items:flex-end;gap:2px;height:12px;flex:none}
+.pri i{width:3px;border-radius:1px;background:rgba(220,214,255,.25)}
+.pri i:nth-child(1){height:5px}.pri i:nth-child(2){height:8px}.pri i:nth-child(3){height:11px}
+.pri.p3 i,.pri.p2 i:nth-child(-n+2),.pri.p1 i:nth-child(1){background:#c4b2ff}
+.pri-urgent{width:14px;height:14px;border-radius:4px;background:#ff8a4c;color:#2b0f00;font-size:10px;font-weight:700;display:inline-grid;place-items:center;flex:none;line-height:1}
+.avatar{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:9.5px;font-weight:600;color:#160c40;background:linear-gradient(135deg,#c9b4ff,#8d94ff);flex:none}
+
+/* ==========================================================================
+   SECTION 3 — WORKSPACE PREVIEW
+   ========================================================================== */
+.ws{overflow:hidden;position:relative;border-radius:26px;box-shadow:0 40px 120px -40px rgba(0,0,0,.6)}
+.ws-bar{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--border);background:rgba(10,6,38,.5)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:rgba(220,214,255,.22)}
+.ws-title{font-family:var(--mono);font-size:11.5px;color:var(--text-3);letter-spacing:.04em}
+.ws-search{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 12px;height:34px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.04);width:260px;transition:border-color .2s}
+.ws-search:focus-within{border-color:var(--peri-2)}
+.ws-search svg{width:14px;height:14px;opacity:.6;flex:none}
+.ws-search input{background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:13.5px;width:100%}
+.ws-search input::placeholder{color:var(--text-3)}
+.ws-body{display:grid;grid-template-columns:208px minmax(0,1fr) 330px;min-height:560px}
+.ws-side{padding:16px 12px;border-right:1px solid var(--border);background:rgba(10,6,38,.28);display:flex;flex-direction:column;gap:2px}
+.ws-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-weight:500;font-size:14px}
+.ws-brand .avatar{border-radius:6px;width:22px;height:22px}
+.side-label{padding:14px 10px 6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+.side-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;font-size:14px;color:var(--text-2);transition:background .2s,color .2s}
+.side-btn svg{width:16px;height:16px;flex:none;opacity:.8}
+.side-btn:hover{background:rgba(141,148,255,.1);color:var(--text)}
+.side-btn[aria-current="true"]{background:rgba(141,148,255,.2);color:#fff}
+.side-btn .tk{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--text-3)}
+.ws-main{padding:16px 18px;min-width:0}
+.ws-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ws-head h3{font-size:19px;font-weight:500;letter-spacing:-.02em}
+.tabs{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--border)}
+.tab{padding:6px 12px;border-radius:9px;font-size:13px;color:var(--text-2);transition:background .2s,color .2s}
+.tab:hover{color:#fff}
+.tab[aria-selected="true"]{background:rgba(141,148,255,.28);color:#fff}
+.btn-mini{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:9px;background:var(--peri);color:#fff;font-size:13px;font-weight:500;transition:background .2s,transform .2s}
+.btn-mini:hover{background:var(--peri-2)}.btn-mini:active{transform:scale(.96)}
+.ws-list{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 10px;border-radius:12px;border:1px solid transparent;transition:background .2s,border-color .2s;min-width:0}
+.row:hover{background:rgba(141,148,255,.08)}
+.row[aria-pressed="true"]{background:rgba(141,148,255,.16);border-color:rgba(141,148,255,.35)}
+.row .rid{font-family:var(--mono);font-size:11.5px;color:var(--text-3);width:58px;flex:none}
+.row .rt{flex:1;min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .rmeta{display:flex;align-items:center;gap:8px;flex:none}
+.row .pct{font-family:var(--mono);font-size:11.5px;color:var(--text-2);width:38px;text-align:right}
+.row .pbar{width:110px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);width:104px;flex:none}
+.cyc{padding:16px;border-radius:16px;border:1px solid var(--border);background:rgba(10,6,38,.4);text-align:left;width:100%;margin-bottom:10px;transition:background .2s,border-color .2s}
+.cyc:hover{background:rgba(141,148,255,.08)}
+.cyc[aria-pressed="true"]{background:rgba(141,148,255,.16);border-color:rgba(141,148,255,.4)}
+.cyc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cyc-top strong{font-weight:500;font-size:16px}
+.cyc .vrow{padding:5px 0;border:0}
+.tl-head{display:grid;grid-template-columns:200px 1fr;gap:12px;padding:0 10px 8px;font-family:var(--mono);font-size:10.5px;color:var(--text-3)}
+.tl-head div:last-child{display:grid;grid-template-columns:repeat(4,1fr)}
+.irow{align-items:center}
+.irow .rt{flex:none;width:188px;white-space:normal;line-height:1.3}
+.track{position:relative;flex:1;height:26px;border-radius:8px;background:repeating-linear-gradient(90deg,rgba(196,178,255,.06) 0 1px,transparent 1px 25%)}
+.track b{position:absolute;top:4px;bottom:4px;border-radius:6px;background:linear-gradient(90deg,rgba(111,120,255,.75),rgba(141,148,255,.5));display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden}
+.empty{padding:40px 10px;text-align:center;color:var(--text-3);font-size:14px}
+.ws-detail{border-left:1px solid var(--border);padding:18px;background:rgba(10,6,38,.28);display:flex;flex-direction:column;gap:18px;min-width:0}
+.d-kick{font-family:var(--mono);font-size:11px;color:var(--text-3);letter-spacing:.08em}
+.d-title{font-size:19px;font-weight:500;letter-spacing:-.02em;line-height:1.25;margin-top:4px}
+.props{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-size:13.5px;align-items:center}
+.props dt{color:var(--text-3)}.props dd{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.d-sec h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);margin-bottom:10px;font-weight:500}
+.act li{display:flex;gap:10px;font-size:13px;color:var(--text-2);padding:6px 0;line-height:1.4}
+.act li time{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--text-3);flex:none;padding-top:2px}
+.agent{border-radius:16px;border:1px solid var(--border-strong);background:rgba(111,120,255,.1);padding:14px}
+.agent-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin-bottom:10px}
+.agent-head i{width:8px;height:8px;border-radius:50%;background:var(--peri-2)}
+.agent-chips{display:flex;flex-wrap:wrap;gap:6px}
+.agent-chips button{padding:5px 11px;border-radius:999px;border:1px solid var(--border-strong);font-size:12.5px;color:var(--text);transition:background .2s}
+.agent-chips button:hover{background:rgba(141,148,255,.25)}
+.agent-out{margin-top:12px;font-size:13px;line-height:1.5;color:var(--text);min-height:20px;white-space:pre-line}
+.agent-note{margin-top:6px;font-size:11px;color:var(--text-3);font-family:var(--mono)}
+.toast{position:absolute;left:50%;bottom:18px;translate:-50% 20px;opacity:0;padding:10px 16px;border-radius:12px;background:rgba(244,242,255,.96);color:#160c40;font-size:13.5px;font-weight:500;pointer-events:none;transition:opacity .3s,translate .3s var(--ease);z-index:5;max-width:90%;text-align:center}
+.toast.show{opacity:1;translate:-50% 0}
+.ws-caption{margin-top:16px;font-family:var(--mono);font-size:12px;color:var(--text-3);text-align:center;letter-spacing:.03em}
+
+/* ==========================================================================
+   SECTION 4 — WORKFLOWS + TEAMS
+   ========================================================================== */
+.pipeline{display:flex;align-items:center;gap:8px;padding:20px;border-radius:22px;overflow-x:auto;margin-bottom:clamp(64px,10vh,110px)}
+.stage{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;border:1px solid var(--border);background:rgba(10,6,38,.4);font-size:15px;white-space:nowrap;animation:stageOn 7.5s infinite;animation-delay:calc(var(--i) * 1.5s)}
+@keyframes stageOn{0%,18%{background:rgba(141,148,255,.26);border-color:rgba(141,148,255,.6)}24%,100%{background:rgba(10,6,38,.4);border-color:rgba(196,178,255,.15)}}
+.pipe-arrow{flex:none;width:28px;height:1px;background:var(--border-strong);position:relative}
+.pipe-arrow::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border:solid var(--border-strong);border-width:1px 1px 0 0;transform:rotate(45deg)}
+.teams{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.team{padding:26px;border-radius:26px;background:var(--glass);border:1px solid var(--border);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:grid;grid-template-columns:1fr;gap:22px;align-content:space-between}
+.team:hover{translate:0 -5px;border-color:var(--border-strong)}
+.team h3{font-size:28px;font-weight:500;letter-spacing:-.03em;margin-bottom:8px}
+.team p{color:var(--text-2);font-size:16px;max-width:42ch}
+.tviz{border-radius:18px;border:1px solid var(--border);background:rgba(10,6,38,.5);padding:16px;min-height:170px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.rm-row{display:grid;grid-template-columns:74px 1fr;gap:10px;align-items:center;font-size:12px;color:var(--text-2)}
+.rm-row .track{height:22px}
+.rm-cols{display:grid;grid-template-columns:74px 1fr;gap:10px;font-family:var(--mono);font-size:10px;color:var(--text-3)}
+.rm-cols div:last-child{display:grid;grid-template-columns:repeat(3,1fr)}
+.mini-issue{display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0}
+.mini-issue code{font-family:var(--mono);font-size:11px;color:var(--text-3);width:56px}
+.design-frame{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:stretch}
+.frame{border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.04);padding:10px;display:grid;gap:7px;align-content:start}
+.frame i{display:block;height:8px;border-radius:3px;background:rgba(220,214,255,.2)}
+.frame i.b{height:34px;background:linear-gradient(135deg,rgba(141,148,255,.45),rgba(201,180,255,.25));border-radius:8px}
+.frame i.w50{width:50%}.frame i.w70{width:70%}
+.link-col{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.link-line{width:1px;height:16px;background:var(--border-strong);margin-left:22px}
+.req{display:flex;align-items:center;gap:10px;font-size:13px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.03)}
+.req .chip{margin-left:auto}
+.triage{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:.08em}
+.triage span.act-on{color:var(--peri-2)}
+
+/* ==========================================================================
+   SECTION 5 — FINAL CTA + FOOTER
+   ========================================================================== */
+.final{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;padding-top:clamp(80px,14vh,150px)}
+.cta-inner{text-align:center;display:flex;flex-direction:column;align-items:center;padding-bottom:clamp(60px,10vh,110px)}
+.cta-inner h2{max-width:14ch}
+.cta-inner .lede{margin:0 auto}
+.cta-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}
+.footer{border-top:1px solid var(--border);background:linear-gradient(180deg,rgba(7,4,28,0),rgba(7,4,28,.6));padding:56px 0 30px}
+.f-grid{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:32px}
+.f-grid h4{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);font-weight:500;margin-bottom:14px}
+.f-grid ul{display:grid;gap:4px}
+.f-grid a.fl{display:inline-block;padding:5px 0;color:var(--text-2);font-size:15px;transition:color .2s}
+.f-grid a.fl:hover{color:#fff}
+.f-brand p{color:var(--text-3);font-size:14px;max-width:32ch;margin-top:12px}
+.f-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:44px;padding-top:22px;border-top:1px solid var(--border);font-size:13px;color:var(--text-3)}
+.disclaimer{color:var(--text-2);font-weight:450}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+@media (max-width:1180px){
+  .cards4{grid-template-columns:repeat(2,1fr)}
+  .card{min-height:0}
+  .ws-body{grid-template-columns:200px minmax(0,1fr)}
+  .ws-detail{grid-column:1 / -1;border-left:0;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .ws-detail .d-head{grid-column:1 / -1}
+  .teams{grid-template-columns:1fr}
+  .team{grid-template-columns:1fr 1fr;align-items:center}
+}
+@media (max-width:820px){
+  :root{--nav-h:64px}
+  .nav-center,.nav-login{display:none}
+  .burger{display:inline-flex}
+  .hero{padding-bottom:36px}
+  .hero-title{font-size:min(calc(var(--u) * 44px),80px)}
+  .hero-inner{flex-direction:column;align-items:stretch;gap:36px}
+  .hero-actions .btn{flex:1 1 150px}
+  .scroll-card{min-width:0;padding:12px 16px}
+  .cards4{grid-template-columns:1fr}
+  .ws-bar .ws-search{display:none}
+  .ws-body{grid-template-columns:1fr}
+  .ws-side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border);padding:10px;gap:6px}
+  .ws-brand,.side-label{display:none}
+  .side-btn{width:auto;white-space:nowrap;border:1px solid var(--border);flex:none}
+  .side-btn .tk{display:none}
+  .ws-main{padding:14px 10px}
+  .ws-detail{display:flex}
+  .row{flex-wrap:wrap;gap:6px 10px}
+  .row .rt{flex:1 1 60%;white-space:normal}
+  .row .rmeta .chip{display:none}
+  .row .pbar{width:70px}
+  .pill{width:auto}
+  .tl-head{display:none}
+  .irow .rt{width:100%;flex:1 1 100%}
+  .irow .track{flex:1 1 100%}
+  .team{grid-template-columns:1fr;padding:20px}
+  .team h3{font-size:24px}
+  .f-grid{grid-template-columns:1fr 1fr;gap:28px 20px}
+  .f-brand{grid-column:1 / -1}
+  .pipeline{padding:14px}
+  .section{padding:84px 0}
+}
+@media (max-width:520px){
+  .btn{padding:0 18px}
+  .design-frame{grid-template-columns:1fr}
+  .ws-head{flex-direction:column;align-items:stretch}
+  .tabs{overflow-x:auto}
+}
+
+/* ==========================================================================
+   REDUCED MOTION
+   ========================================================================== */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1!important;transform:none!important}
+}
+</style>
+</head>
+
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ===================== FIXED BACKGROUND SCENE ===================== -->
+<div id="scene">
+  <div id="nightLayer" class="layer">
+    <img id="nightImg" alt="Koi pond at night under a deep violet sky" decoding="async">
+    <div class="shade"></div>
+  </div>
+  <div id="violetLayer" class="layer"></div>
+  <div id="dayLayer" class="layer">
+    <img id="dayImg" alt="Koi pond in daylight with soft ripples on the water" fetchpriority="high" decoding="async"
+      src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_151305_25ef1f45-0886-491c-a7a8-81e296402d5a.png&w=2400&q=85">
+    <video id="pondVideo" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" crossorigin="anonymous"></video>
+    <canvas id="lens" aria-hidden="true"></canvas>
+  </div>
+</div>
+<canvas id="koi" aria-hidden="true"></canvas>
+
+<!-- ===================== NAVIGATION ===================== -->
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#top" aria-label="Linear concept redesign — back to top"><span class="brand-mark" aria-hidden="true"></span>Linear</a>
+
+    <nav class="nav-center" aria-label="Primary">
+      <a class="nav-link" href="#product">Product</a>
+      <a class="nav-link" href="#workspace">Features</a>
+      <div class="has-menu" id="resMenu">
+        <button class="nav-link" id="resBtn" aria-haspopup="true" aria-expanded="false" aria-controls="resDrop">Resources
+          <svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5 5 6.5 8 3.5"/></svg>
+        </button>
+        <div class="dropdown" id="resDrop">
+          <a href="https://linear.app/docs" target="_blank" rel="noopener noreferrer"><strong>Documentation</strong><span>Guides and reference</span></a>
+          <a href="https://linear.app/insights" target="_blank" rel="noopener noreferrer"><strong>Insights</strong><span>Understand how work is moving</span></a>
+          <a href="https://linear.app/plan" target="_blank" rel="noopener noreferrer"><strong>Planning</strong><span>Roadmaps, projects and initiatives</span></a>
+          <a href="https://linear.app/docs/linear-agent" target="_blank" rel="noopener noreferrer"><strong>Linear Agent</strong><span>AI workflows and agents</span></a>
+        </div>
+      </div>
+      <a class="nav-link" href="https://linear.app/pricing" target="_blank" rel="noopener noreferrer">Pricing</a>
+    </nav>
+
+    <div class="nav-right">
+      <a class="nav-link nav-login" href="https://linear.app/login" target="_blank" rel="noopener noreferrer">Log in</a>
+      <a class="btn btn-primary btn-sm" href="https://linear.app/signup" target="_blank" rel="noopener noreferrer">Get started</a>
+      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu" hidden>
+  <a class="m-link" href="#product">Product</a>
+  <a class="m-link" href="#workspace">Features</a>
+  <a class="m-link" href="https://linear.app/pricing" target="_blank" rel="noopener noreferrer">Pricing</a>
+  <div class="m-group">
+    <div class="m-label">Resources</div>
+    <a class="m-link" href="https://linear.app/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
+    <a class="m-link" href="https://linear.app/insights" target="_blank" rel="noopener noreferrer">Insights</a>
+    <a class="m-link" href="https://linear.app/plan" target="_blank" rel="noopener noreferrer">Planning</a>
+    <a class="m-link" href="https://linear.app/docs/linear-agent" target="_blank" rel="noopener noreferrer">Linear Agent</a>
+  </div>
+  <div class="m-actions">
+    <a class="btn btn-secondary" href="https://linear.app/login" target="_blank" rel="noopener noreferrer">Log in</a>
+    <a class="btn btn-primary" href="https://linear.app/signup" target="_blank" rel="noopener noreferrer">Get started</a>
+  </div>
+</div>
+
+<main id="main">
+
+<!-- ===================== SECTION 1 — HERO ===================== -->
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <h1 class="hero-title" id="hero-title">
+        <span class="line"><span class="line-inner" id="hl1">From idea to</span></span>
+        <span class="line"><span class="line-inner" id="hl2">shipped <em>product.</em></span></span>
+      </h1>
+      <p class="hero-sub" id="heroSub">A focused product development system where teams and AI agents plan, build, and deliver meaningful work together.</p>
+      <div class="hero-actions" id="heroActions">
+        <a class="btn btn-primary" href="https://linear.app/signup" target="_blank" rel="noopener noreferrer">Get started</a>
+        <a class="btn btn-secondary" href="#product">Explore features</a>
+      </div>
+    </div>
+    <a class="scroll-card" id="scrollCard" href="#product" aria-label="Scroll to the next section: Product system">
+      <span class="sc-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5"/></svg></span>
+      <span><small>Scroll</small><strong>A calmer way to build products</strong></span>
+    </a>
+  </div>
+</section>
+
+<!-- ===================== SECTION 2 — PRODUCT SYSTEM ===================== -->
+<section class="section" id="product" aria-labelledby="product-title">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow">02 · Product system</p>
+      <h2 id="product-title">A calmer way to build <em>products.</em></h2>
+      <p class="lede">Linear brings product development into one connected system — from the first issue to the initiative it supports — so teams and AI agents work from the same plan.</p>
+    </header>
+
+    <div class="cards4">
+      <article class="card reveal" style="--d:0ms">
+        <span class="num">01</span>
+        <h3>Issues</h3>
+        <p>Organize individual pieces of work.</p>
+        <div class="viz" aria-hidden="true"><div class="viz-box">
+          <div class="vrow"><i class="st st-prog"></i><span class="bar" style="max-width:72%"></span><code>ENG-142</code></div>
+          <div class="vrow"><i class="st st-review"></i><span class="bar" style="max-width:58%"></span><code>DES-028</code></div>
+          <div class="vrow"><i class="st st-todo"></i><span class="bar" style="max-width:66%"></span><code>ENG-157</code></div>
+          <div class="vrow"><i class="st st-backlog"></i><span class="bar" style="max-width:44%"></span><code>PRD-011</code></div>
+        </div></div>
+      </article>
+
+      <article class="card reveal" style="--d:90ms">
+        <span class="num">02</span>
+        <h3>Projects</h3>
+        <p>Group work around a shared outcome.</p>
+        <div class="viz" aria-hidden="true"><div class="viz-box">
+          <div class="vrow"><span class="vlabel">Onboarding</span><span class="pbar"><i style="--w:64%"></i></span></div>
+          <div class="vrow"><span class="vlabel">Dashboard</span><span class="pbar"><i style="--w:82%"></i></span></div>
+          <div class="vrow"><span class="vlabel">Search</span><span class="pbar"><i style="--w:36%"></i></span></div>
+          <div class="vrow"><span class="vlabel">Release</span><span class="pbar"><i style="--w:18%"></i></span></div>
+        </div></div>
+      </article>
+
+      <article class="card reveal" style="--d:180ms">
+        <span class="num">03</span>
+        <h3>Cycles</h3>
+        <p>Organize work into repeating planning periods.</p>
+        <div class="viz" aria-hidden="true"><div class="viz-box">
+          <div class="bars"><i style="--h:30%"></i><i style="--h:44%"></i><i style="--h:58%"></i><i style="--h:70%"></i><i class="now" style="--h:82%"></i><i class="next" style="--h:90%"></i><i class="next" style="--h:90%"></i></div>
+          <div class="bars-cap"><span>Start</span><span>Cycle</span><span>End</span></div>
+        </div></div>
+      </article>
+
+      <article class="card reveal" style="--d:270ms">
+        <span class="num">04</span>
+        <h3>Initiatives</h3>
+        <p>Connect projects to broader goals.</p>
+        <div class="viz" aria-hidden="true"><div class="viz-box">
+          <svg viewBox="0 0 240 110" width="100%" height="122" fill="none" stroke="rgba(196,178,255,.4)" stroke-width="1.2">
+            <path d="M44 20 C100 20 100 55 148 55"/><path d="M44 55 H148"/><path d="M44 90 C100 90 100 55 148 55"/><path d="M172 55 H208"/>
+            <circle cx="34" cy="20" r="9" fill="rgba(141,148,255,.22)"/><circle cx="34" cy="55" r="9" fill="rgba(141,148,255,.22)"/><circle cx="34" cy="90" r="9" fill="rgba(141,148,255,.22)"/>
+            <circle cx="160" cy="55" r="14" fill="rgba(111,120,255,.55)" stroke="#8d94ff"/><circle cx="216" cy="55" r="7" fill="#f4f2ff" stroke="none"/>
+          </svg>
+        </div></div>
+      </article>
+    </div>
+
+    <div class="section-foot reveal">
+      <p class="flow"><span class="chip">Issue</span> → <span class="chip">Project</span> → <span class="chip">Initiative</span> <span style="margin-left:6px">Cycles keep the cadence. Visuals are illustrative.</span></p>
+      <a class="arrow-link" href="https://linear.app/features" target="_blank" rel="noopener noreferrer">See all Linear features <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 3 — PRODUCT EXPERIENCE ===================== -->
+<section class="section" id="workspace" aria-labelledby="ws-title">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow">03 · Product experience</p>
+      <h2 id="ws-title">Everything connected. <em>Nothing lost.</em></h2>
+      <p class="lede">Issues, projects, cycles, and initiatives stay linked, so context follows the work from idea to release. Try the controls below.</p>
+    </header>
+
+    <div class="ws glass reveal" id="ws">
+      <div class="ws-bar">
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="ws-title">Illustrative workspace</span>
+        <label class="ws-search">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+          <span class="sr-only">Filter the illustrative list</span>
+          <input id="wsQuery" type="text" placeholder="Filter this preview…" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <div class="ws-body">
+        <nav class="ws-side" id="wsSide" aria-label="Workspace preview navigation">
+          <div class="ws-brand"><span class="avatar" aria-hidden="true">A</span>Illustrative team</div>
+          <div class="side-label">Workspace</div>
+          <button class="side-btn" data-view="issues" aria-current="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M5.5 8.2 7.2 10l3.3-3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Issues</button>
+          <button class="side-btn" data-view="projects"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2 13.5 5v6L8 14 2.5 11V5z" stroke-linejoin="round"/></svg>Projects</button>
+          <button class="side-btn" data-view="cycles"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.5v2.5h-2.5"/></svg>Cycles</button>
+          <button class="side-btn" data-view="initiatives"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="4" cy="4" r="1.6"/><circle cx="4" cy="12" r="1.6"/><circle cx="12" cy="8" r="2"/><path d="M5.5 4.6 10.2 7.2M5.5 11.4l4.7-2.6"/></svg>Initiatives</button>
+          <div class="side-label">Teams</div>
+          <button class="side-btn" data-team="ENG"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 5-3 3 3 3M10.5 5l3 3-3 3"/></svg>Engineering<span class="tk">ENG</span></button>
+          <button class="side-btn" data-team="DES"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11" rx="3"/><path d="M2.5 8h11"/></svg>Design<span class="tk">DES</span></button>
+          <button class="side-btn" data-team="PRD"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.2 4.3 13.3l.8-4.1L2 6.3l4.2-.5z"/></svg>Product<span class="tk">PRD</span></button>
+        </nav>
+
+        <section class="ws-main" aria-live="polite">
+          <div class="ws-head">
+            <h3 id="wsH">Issues</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <div class="tabs" role="tablist" id="wsTabs" aria-label="Preview states"></div>
+              <button class="btn-mini" id="wsNew" type="button"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 1.5v9M1.5 6h9"/></svg>New issue</button>
+            </div>
+          </div>
+          <div class="ws-list" id="wsList"></div>
+        </section>
+
+        <aside class="ws-detail" id="wsDetail" aria-label="Selected item details"></aside>
+      </div>
+      <div class="toast" id="wsToast" role="status"></div>
+    </div>
+    <p class="ws-caption reveal">Illustrative workspace preview — not a live Linear workspace.</p>
+  </div>
+</section>
+
+<!-- ===================== SECTION 4 — WORKFLOWS & TEAMS ===================== -->
+<section class="section" id="workflows" aria-labelledby="wf-title">
+  <div class="container">
+    <header class="sec-head reveal">
+      <p class="eyebrow">04 · Workflows and teams</p>
+      <h2 id="wf-title">Designed for the people building <em>what's next.</em></h2>
+      <p class="lede">Workflows define how work moves from backlog to done. Teams shape their own statuses, and everyone sees the same progress.</p>
+    </header>
+
+    <div class="pipeline glass reveal" aria-label="Example workflow: Backlog, Todo, In Progress, In Review, Done">
+      <div class="stage" style="--i:0"><i class="st st-backlog"></i>Backlog</div><span class="pipe-arrow" aria-hidden="true"></span>
+      <div class="stage" style="--i:1"><i class="st st-todo"></i>Todo</div><span class="pipe-arrow" aria-hidden="true"></span>
+      <div class="stage" style="--i:2"><i class="st st-prog"></i>In Progress</div><span class="pipe-arrow" aria-hidden="true"></span>
+      <div class="stage" style="--i:3"><i class="st st-review"></i>In Review</div><span class="pipe-arrow" aria-hidden="true"></span>
+      <div class="stage" style="--i:4"><i class="st st-done"></i>Done</div>
+    </div>
+
+    <div class="teams" id="teams">
+      <article class="team reveal" style="--d:0ms">
+        <div><h3>Product teams</h3><p>Organize priorities, projects, and roadmaps around meaningful outcomes.</p></div>
+        <div class="tviz" aria-hidden="true">
+          <div class="rm-cols"><div></div><div><span>Now</span><span>Next</span><span>Later</span></div></div>
+          <div class="rm-row">Onboarding<span class="track"><b style="left:0;width:38%">Now</b></span></div>
+          <div class="rm-row">Search<span class="track"><b style="left:28%;width:40%">Next</b></span></div>
+          <div class="rm-row">Insights<span class="track"><b style="left:60%;width:38%;opacity:.7">Later</b></span></div>
+        </div>
+      </article>
+
+      <article class="team reveal" style="--d:90ms">
+        <div><h3>Engineering teams</h3><p>Track issues, plan cycles, and coordinate development work.</p></div>
+        <div class="tviz" aria-hidden="true">
+          <div class="mini-issue"><code>ENG-142</code><i class="st st-prog"></i>Improve onboarding flow<span class="chip" style="margin-left:auto">PR linked</span></div>
+          <div class="mini-issue"><code>ENG-157</code><i class="st st-todo"></i>Resolve workspace search issue</div>
+          <div class="mini-issue"><code>ENG-163</code><i class="st st-todo"></i>Prepare next release</div>
+          <div class="vrow" style="padding-top:10px"><span class="vlabel">Cycle</span><span class="pbar"><i style="--w:56%"></i></span></div>
+        </div>
+      </article>
+
+      <article class="team reveal" style="--d:0ms">
+        <div><h3>Design teams</h3><p>Connect design work with product priorities and development progress.</p></div>
+        <div class="tviz" aria-hidden="true">
+          <div class="design-frame">
+            <div class="frame"><i class="b"></i><i class="w70"></i><i class="w50"></i><i></i></div>
+            <div class="link-col">
+              <span class="chip mono">DES-028 · Refine dashboard navigation</span>
+              <span class="link-line"></span>
+              <span class="chip mono">ENG-142 · Improve onboarding flow</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="team reveal" style="--d:90ms">
+        <div><h3>Operations and support</h3><p>Bring incoming requests and team workflows into a more organized system.</p></div>
+        <div class="tviz" aria-hidden="true">
+          <div class="triage"><span class="act-on">Incoming</span>→<span>Triage</span>→<span>Issue</span></div>
+          <div class="req"><i class="st st-todo"></i>Request · Workspace search<span class="chip">Customer request</span></div>
+          <div class="req"><i class="st st-backlog"></i>Request · Onboarding feedback<span class="chip">Customer request</span></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 5 — FINAL CTA + FOOTER ===================== -->
+<section class="final" id="cta" aria-labelledby="cta-title">
+  <div class="container cta-inner">
+    <p class="eyebrow reveal">05 · Get started</p>
+    <h2 id="cta-title" class="reveal" style="--d:80ms">Bring your next idea into <em>focus.</em></h2>
+    <p class="lede reveal" style="--d:160ms">Plan clearly. Build deliberately. Move forward together.</p>
+    <div class="cta-actions reveal" style="--d:240ms">
+      <a class="btn btn-primary" href="https://linear.app/signup" target="_blank" rel="noopener noreferrer">Get started</a>
+      <a class="btn btn-secondary" href="https://linear.app/features" target="_blank" rel="noopener noreferrer">Explore Linear features</a>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="f-grid">
+        <div class="f-brand">
+          <a class="brand" href="https://linear.app/" target="_blank" rel="noopener noreferrer"><span class="brand-mark" aria-hidden="true"></span>Linear</a>
+          <p>A product development system for teams and AI agents.</p>
+        </div>
+        <nav aria-label="Product">
+          <h4>Product</h4>
+          <ul>
+            <li><a class="fl" href="https://linear.app/features" target="_blank" rel="noopener noreferrer">Features</a></li>
+            <li><a class="fl" href="https://linear.app/pricing" target="_blank" rel="noopener noreferrer">Pricing</a></li>
+            <li><a class="fl" href="https://linear.app/insights" target="_blank" rel="noopener noreferrer">Insights</a></li>
+            <li><a class="fl" href="https://linear.app/plan" target="_blank" rel="noopener noreferrer">Planning</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Resources">
+          <h4>Resources</h4>
+          <ul>
+            <li><a class="fl" href="https://linear.app/docs" target="_blank" rel="noopener noreferrer">Documentation</a></li>
+            <li><a class="fl" href="https://linear.app/docs/linear-agent" target="_blank" rel="noopener noreferrer">Linear Agent</a></li>
+            <li><a class="fl" href="https://linear.app/docs" target="_blank" rel="noopener noreferrer">Learn</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Company">
+          <h4>Company</h4>
+          <ul>
+            <li><a class="fl" href="https://linear.app/about" target="_blank" rel="noopener noreferrer">About</a></li>
+            <li><a class="fl" href="https://linear.app/contact" target="_blank" rel="noopener noreferrer">Contact</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="f-bottom">
+        <span class="disclaimer">Independent concept redesign for portfolio purposes. Not affiliated with Linear.</span>
+        <a class="fl" href="https://linear.app/" target="_blank" rel="noopener noreferrer" style="color:var(--text-2)">Visit the official Linear website ↗</a>
+      </div>
+    </div>
+  </footer>
+</section>
+
+</main>
+
+<!-- ==========================================================================
+     MAIN SCRIPT — UI, hero intro, reveal, background scene, ripple lens, preview
+     ========================================================================== -->
+<script>
+(function () {
+  'use strict';
+  var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var doc = document.documentElement;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var cleanups = [];
+  function on(t, e, f, o) { t.addEventListener(e, f, o); cleanups.push(function () { t.removeEventListener(e, f, o); }); }
+
+  /* ---------- Reference scale --u ---------- */
+  function setScale() {
+    var w = doc.clientWidth;
+    var u = w > 820 ? w / 1440 : w / 390;
+    doc.style.setProperty('--u', Math.min(u, w > 820 ? 1.35 : 2.1).toFixed(4) + 'px');
+  }
+  setScale(); on(window, 'resize', setScale);
+
+  /* ---------- Navigation: scrolled state, dropdown, mobile menu ---------- */
+  var nav = $('#nav'), burger = $('#burger'), mobileMenu = $('#mobileMenu');
+  var resMenu = $('#resMenu'), resBtn = $('#resBtn');
+  function setMenu(open) {
+    burger.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    mobileMenu.hidden = !open;
+  }
+  on(burger, 'click', function () { setMenu(mobileMenu.hidden); });
+  $$('a', mobileMenu).forEach(function (a) { on(a, 'click', function () { setMenu(false); }); });
+  function setRes(open) { resMenu.classList.toggle('open', open); resBtn.setAttribute('aria-expanded', String(open)); }
+  on(resBtn, 'click', function (e) { e.stopPropagation(); setRes(!resMenu.classList.contains('open')); });
+  on(resMenu, 'mouseenter', function () { if (matchMedia('(hover:hover)').matches) setRes(true); });
+  on(resMenu, 'mouseleave', function () { if (matchMedia('(hover:hover)').matches) setRes(false); });
+  on(document, 'click', function (e) { if (!resMenu.contains(e.target)) setRes(false); });
+  on(document, 'keydown', function (e) {
+    if (e.key === 'Escape') { setRes(false); if (!mobileMenu.hidden) { setMenu(false); burger.focus(); } }
+  });
+  on(window, 'resize', function () { if (innerWidth > 820) setMenu(false); });
+
+  /* ---------- Hero entrance (Web Animations API) ---------- */
+  (function heroIntro() {
+    if (REDUCED || !Element.prototype.animate) return;
+    var EASE = 'cubic-bezier(.2, .75, .2, 1)';
+    var anims = [];
+    function A(el, from, delay, dur) {
+      if (!el) return;
+      try { anims.push(el.animate([from, { opacity: 1, transform: 'none' }], { delay: delay, duration: dur, easing: EASE, fill: 'backwards' })); } catch (e) {}
+    }
+    A(nav, { opacity: 0, transform: 'translateY(-14px)' }, 0, 900);
+    A($('#hl1'), { transform: 'translateY(110%)' }, 250, 1100);
+    A($('#hl2'), { transform: 'translateY(110%)' }, 370, 1100);
+    A($('#heroSub'), { opacity: 0, transform: 'translateY(16px)' }, 620, 900);
+    A($('#heroActions'), { opacity: 0, transform: 'translateY(16px)' }, 740, 900);
+    A($('#scrollCard'), { opacity: 0, transform: 'translateY(22px)' }, 880, 1100);
+    // 3s failsafe: never leave content invisible
+    setTimeout(function () { anims.forEach(function (a) { try { a.finish(); } catch (e) {} }); }, 3000);
+  })();
+
+  /* ---------- Scroll reveal (IntersectionObserver) ---------- */
+  (function reveal() {
+    var els = $$('.reveal');
+    if (REDUCED || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    els.forEach(function (e) { io.observe(e); });
+    cleanups.push(function () { io.disconnect(); });
+  })();
+
+  /* ---------- Background scene: day → violet → night ---------- */
+  var dayLayer = $('#dayLayer'), violetLayer = $('#violetLayer'), nightLayer = $('#nightLayer');
+  var video = $('#pondVideo'), lensCanvas = $('#lens');
+  var ctaEl = $('#cta');
+  var endTop = 0, heroFaded = false, dayHidden = false;
+  var smooth = function (a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function measure() { endTop = ctaEl.getBoundingClientRect().top + window.scrollY; }
+  var ticking = false;
+  function updateScene() {
+    ticking = false;
+    var h = window.innerHeight, y = window.scrollY;
+    var toViolet = smooth(0.15 * h, 1.05 * h, y);
+    var toNight = smooth(endTop - 1.1 * h, endTop - 0.1 * h, y);
+    dayLayer.style.opacity = String(1 - toViolet);
+    dayLayer.style.transform = 'scale(' + (1 + 0.08 * toViolet) + ') translateY(' + (-0.06 * y) + 'px)';
+    dayLayer.style.visibility = toViolet >= 0.999 ? 'hidden' : 'visible';
+    violetLayer.style.opacity = String(toViolet * (1 - toNight));
+    nightLayer.style.opacity = String(toNight);
+    nav.classList.toggle('scrolled', y > 0.5 * h);
+    var faded = toViolet >= 0.999;
+    if (faded !== heroFaded) { heroFaded = faded; onHeroVisibility(); }
+  }
+  function requestUpdate() { if (!ticking) { ticking = true; requestAnimationFrame(updateScene); } }
+  on(window, 'scroll', requestUpdate, { passive: true });
+  on(window, 'resize', function () { measure(); requestUpdate(); });
+  if ('ResizeObserver' in window) {
+    var ro = new ResizeObserver(function () { measure(); requestUpdate(); });
+    ro.observe(document.body); cleanups.push(function () { ro.disconnect(); });
+  }
+  measure(); updateScene();
+
+  /* Night still: loaded after first paint so text appears immediately */
+  var NIGHT = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_151304_3b7ab857-b4c2-4f5a-8d7f-e1ec429185a5.png&w=2400&q=85';
+  var VIDEO = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261104_160514_d8369d6e-d8ba-4532-9751-b32e0c8aaf75.mp4';
+  function loadMedia() {
+    $('#nightImg').src = NIGHT;
+    if (REDUCED) return;           // reduced motion: still image only, no video
+    video.muted = true; video.defaultMuted = true;
+    video.addEventListener('playing', function () { video.classList.add('on'); });
+    video.addEventListener('error', function () {
+      // If the CDN blocks CORS-enabled loading, fall back to plain playback (lens disabled)
+      if (video.hasAttribute('crossorigin')) {
+        lensEnabled = false; stopLens();
+        video.removeAttribute('crossorigin'); video.src = VIDEO; video.load(); playVideo();
+      }
+    });
+    video.src = VIDEO;
+    playVideo();
+    initLens();
+    startLens();
+  }
+  function playVideo() { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+  if (document.readyState === 'complete') setTimeout(loadMedia, 0); else on(window, 'load', function () { setTimeout(loadMedia, 0); });
+
+  function onHeroVisibility() {
+    if (REDUCED) return;
+    if (heroFaded) { video.pause(); stopLens(); }
+    else { if (video.src) playVideo(); startLens(); }
+  }
+
+  /* ---------- WebGL1 ripple lens over the pond video ---------- */
+  var lensEnabled = !REDUCED, lens = null, lensRaf = 0, lensLast = 0;
+  var mouse = { x: .5, y: .5 }, presence = 0, targetPresence = 0;
+  var tilt = { x: 0, y: 0 }, targetTilt = { x: 0, y: 0 }, lensTime = 0;
+  on(window, 'pointermove', function (e) {
+    mouse.x = e.clientX / window.innerWidth; mouse.y = 1 - e.clientY / window.innerHeight;
+    targetPresence = 1;
+    targetTilt.x = (mouse.x - .5) * 2 * 0.009; targetTilt.y = (mouse.y - .5) * 2 * 0.009;
+  }, { passive: true });
+  function leave() { targetPresence = 0; targetTilt.x = 0; targetTilt.y = 0; }
+  on(document.documentElement, 'pointerleave', leave);
+  on(document, 'mouseleave', leave);
+  on(window, 'blur', leave);
+
+  function initLens() {
+    if (!lensEnabled) return;
+    var gl = lensCanvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+    if (!gl) { lensEnabled = false; return; }
+    var vs = 'attribute vec2 p;varying vec2 vUv;void main(){vUv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+    var fs = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
+      'varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uMouse;uniform vec2 uTilt;uniform vec2 uCover;' +
+      'uniform float uTime;uniform float uPresence;uniform float uAspect;' +
+      'void main(){' +
+      ' vec2 d=vUv-uMouse;' +
+      ' float dist=length(vec2(d.x*uAspect,d.y));' +
+      ' float ripple=sin(dist*20.0-uTime*5.0)*0.006;' +
+      ' float strength=(1.0-smoothstep(0.0,0.2,dist))*uPresence;' +
+      ' vec2 offset=normalize(d+1e-5)*ripple*strength;' +
+      ' vec2 uv=vUv+offset+uTilt;' +
+      ' vec2 c=(uv-.5)*uCover*0.975+.5;' +
+      ' c.y=1.0-c.y;' +
+      ' float r=texture2D(uTex,c+vec2(0.005,0.)).r;' +
+      ' float g=texture2D(uTex,c).g;' +
+      ' float b=texture2D(uTex,c-vec2(0.005,0.)).b;' +
+      ' gl_FragColor=vec4(r,g,b,1.);}';
+    function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+    try {
+      var prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
+      gl.useProgram(prog);
+    } catch (err) { lensEnabled = false; return; }
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    var U = {};
+    ['uTex', 'uMouse', 'uTilt', 'uCover', 'uTime', 'uPresence', 'uAspect'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform1i(U.uTex, 0);
+    lens = { gl: gl, U: U, uploaded: false };
+    sizeLens();
+    on(window, 'resize', sizeLens);
+    lensCanvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lensEnabled = false; stopLens(); lensCanvas.classList.remove('ready'); });
+  }
+  function sizeLens() {
+    if (!lens) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    lensCanvas.width = Math.max(2, Math.round(window.innerWidth * dpr));
+    lensCanvas.height = Math.max(2, Math.round(window.innerHeight * dpr));
+    lens.gl.viewport(0, 0, lensCanvas.width, lensCanvas.height);
+  }
+  function lensFrame(now) {
+    lensRaf = requestAnimationFrame(lensFrame);
+    var dt = Math.min(0.05, (now - lensLast) / 1000); lensLast = now; lensTime += dt;
+    presence += (targetPresence - presence) * (1 - Math.exp(-6 * dt));
+    var k = 1 - Math.exp(-dt / 0.1);
+    tilt.x += (targetTilt.x - tilt.x) * k; tilt.y += (targetTilt.y - tilt.y) * k;
+    var gl = lens.gl, U = lens.U;
+    if (video.readyState >= 2 && video.videoWidth) {
+      try {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+        if (!lens.uploaded) { lens.uploaded = true; lensCanvas.classList.add('ready'); }
+      } catch (e) {            // cross-origin texture blocked → keep plain video
+        lensEnabled = false; stopLens(); lensCanvas.classList.remove('ready'); return;
+      }
+      var ca = lensCanvas.width / lensCanvas.height, va = video.videoWidth / video.videoHeight;
+      if (ca > va) gl.uniform2f(U.uCover, 1, va / ca); else gl.uniform2f(U.uCover, ca / va, 1);
+      gl.uniform2f(U.uMouse, mouse.x, mouse.y);
+      gl.uniform2f(U.uTilt, tilt.x, tilt.y);
+      gl.uniform1f(U.uTime, lensTime);
+      gl.uniform1f(U.uPresence, presence);
+      gl.uniform1f(U.uAspect, ca);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+  function startLens() { if (lens && lensEnabled && !lensRaf && !heroFaded) { lensLast = performance.now(); lensRaf = requestAnimationFrame(lensFrame); } }
+  function stopLens() { if (lensRaf) { cancelAnimationFrame(lensRaf); lensRaf = 0; } }
+
+  /* ---------- Illustrative workspace preview ---------- */
+  (function workspace() {
+    var root = $('#ws'); if (!root) return;
+    var STATUS = { backlog: 'Backlog', todo: 'Todo', progress: 'In Progress', review: 'In Review', done: 'Done' };
+    var STCLS = { backlog: 'st-backlog', todo: 'st-todo', progress: 'st-prog', review: 'st-review', done: 'st-done' };
+    var PRI = { urgent: 'Urgent', high: 'High', med: 'Medium', low: 'Low' };
+
+    var issues = [
+      { id: 'ENG-142', title: 'Improve onboarding flow', status: 'progress', pri: 'high', project: 'Onboarding', cycle: 'Cycle 24', who: 'AK' },
+      { id: 'DES-028', title: 'Refine dashboard navigation', status: 'review', pri: 'med', project: 'Dashboard', cycle: 'Cycle 24', who: 'MR' },
+      { id: 'ENG-157', title: 'Resolve workspace search issue', status: 'todo', pri: 'urgent', project: 'Search', cycle: 'Cycle 24', who: 'JT' },
+      { id: 'ENG-163', title: 'Prepare next release', status: 'todo', pri: 'high', project: 'Release', cycle: 'Cycle 25', who: 'AK' },
+      { id: 'PRD-011', title: 'Improve project overview', status: 'backlog', pri: 'low', project: 'Projects', cycle: 'Unscheduled', who: 'LS' },
+      { id: 'DES-024', title: 'Align empty states', status: 'done', pri: 'low', project: 'Dashboard', cycle: 'Cycle 23', who: 'MR' }
+    ];
+    var projects = [
+      { id: 'Onboarding', title: 'Onboarding', status: 'progress', progress: 64, count: 12, lead: 'AK' },
+      { id: 'Dashboard', title: 'Dashboard', status: 'progress', progress: 82, count: 9, lead: 'MR' },
+      { id: 'Search', title: 'Search', status: 'progress', progress: 36, count: 7, lead: 'JT' },
+      { id: 'Release', title: 'Release', status: 'planned', progress: 18, count: 5, lead: 'AK' },
+      { id: 'Projects', title: 'Project overview', status: 'planned', progress: 0, count: 3, lead: 'LS' }
+    ];
+    var cycles = [
+      { id: 'Cycle 24', title: 'Cycle 24', state: 'current', scope: 18, started: 58, completed: 40, projects: 'Onboarding, Dashboard, Search' },
+      { id: 'Cycle 25', title: 'Cycle 25', state: 'upcoming', scope: 11, started: 0, completed: 0, projects: 'Release, Project overview' },
+      { id: 'Cycle 23', title: 'Cycle 23', state: 'completed', scope: 16, started: 100, completed: 88, projects: 'Dashboard' }
+    ];
+    var inits = [
+      { id: 'Improve activation', title: 'Improve activation', state: 'active', from: 0, to: 62, projects: ['Onboarding', 'Dashboard'], progress: 70 },
+      { id: 'Reliable search', title: 'Reliable search', state: 'active', from: 20, to: 78, projects: ['Search'], progress: 36 },
+      { id: 'Smoother releases', title: 'Smoother releases', state: 'planned', from: 52, to: 100, projects: ['Release', 'Project overview'], progress: 10 }
+    ];
+    var VIEWS = { issues: 'Issues', projects: 'Projects', cycles: 'Cycles', initiatives: 'Initiatives' };
+    var TABS = {
+      issues: [['all', 'All issues'], ['active', 'Active'], ['backlog', 'Backlog']],
+      projects: [['all', 'All projects'], ['progress', 'In progress'], ['planned', 'Planned']],
+      cycles: [['current', 'Current'], ['upcoming', 'Upcoming'], ['completed', 'Completed']],
+      initiatives: [['active', 'Active'], ['planned', 'Planned']]
+    };
+    var DEFTAB = { issues: 'all', projects: 'all', cycles: 'current', initiatives: 'active' };
+    var state = { view: 'issues', tab: 'all', team: null, q: '', sel: { issues: 'ENG-142', projects: 'Onboarding', cycles: 'Cycle 24', initiatives: 'Improve activation' } };
+    var draftCount = 0;
+
+    var elList = $('#wsList'), elTabs = $('#wsTabs'), elH = $('#wsH'), elDetail = $('#wsDetail'), elToast = $('#wsToast'), elQ = $('#wsQuery'), elNew = $('#wsNew');
+    var typeTimer = 0, toastTimer = 0;
+
+    var stIcon = function (s) { return '<i class="st ' + STCLS[s] + '" aria-hidden="true"></i>'; };
+    function priIcon(p) {
+      if (p === 'urgent') return '<span class="pri-urgent" aria-hidden="true">!</span>';
+      return '<span class="pri ' + (p === 'high' ? 'p3' : p === 'med' ? 'p2' : 'p1') + '" aria-hidden="true"><i></i><i></i><i></i></span>';
+    }
+    var av = function (w) { return '<span class="avatar" aria-hidden="true">' + w + '</span>'; };
+
+    function items() {
+      var q = state.q.trim().toLowerCase(), v = state.view, t = state.tab, list;
+      if (v === 'issues') {
+        list = issues.filter(function (i) {
+          if (state.team && i.id.indexOf(state.team) !== 0) return false;
+          if (t === 'active') return i.status === 'progress' || i.status === 'review';
+          if (t === 'backlog') return i.status === 'backlog';
+          return true;
+        });
+      } else if (v === 'projects') list = projects.filter(function (p) { return t === 'all' || p.status === t; });
+      else if (v === 'cycles') list = cycles.filter(function (c) { return c.state === t; });
+      else list = inits.filter(function (i) { return i.state === t; });
+      if (q) list = list.filter(function (i) { return (i.id + ' ' + i.title).toLowerCase().indexOf(q) > -1; });
+      return list;
+    }
+
+    function rowHTML(i, sel) {
+      var pressed = 'aria-pressed="' + (sel === i.id) + '"';
+      var v = state.view;
+      if (v === 'issues') {
+        return '<button type="button" class="row" data-id="' + i.id + '" ' + pressed + '>' + priIcon(i.pri) +
+          '<span class="rid">' + i.id + '</span>' + stIcon(i.status) +
+          '<span class="rt">' + i.title + '</span><span class="rmeta"><span class="chip">' + i.project + '</span><span class="chip mono">' + i.cycle + '</span>' + av(i.who) + '</span></button>';
+      }
+      if (v === 'projects') {
+        return '<button type="button" class="row" data-id="' + i.id + '" ' + pressed + '>' + stIcon(i.status) +
+          '<span class="rt">' + i.title + '</span><span class="rmeta"><span class="chip mono">' + i.count + ' issues</span><span class="pbar"><i style="--w:' + i.progress + '%"></i></span><span class="pct">' + i.progress + '%</span>' + av(i.lead) + '</span></button>';
+      }
+      if (v === 'cycles') {
+        return '<button type="button" class="cyc" data-id="' + i.id + '" ' + pressed + '><div class="cyc-top"><strong>' + i.title + '</strong><span class="chip">' + (i.state[0].toUpperCase() + i.state.slice(1)) + '</span></div>' +
+          '<div class="vrow"><span class="vlabel">Scope</span><span class="pbar"><i style="--w:100%"></i></span><code>' + i.scope + '</code></div>' +
+          '<div class="vrow"><span class="vlabel">Started</span><span class="pbar"><i style="--w:' + i.started + '%"></i></span><code>' + i.started + '%</code></div>' +
+          '<div class="vrow"><span class="vlabel">Completed</span><span class="pbar"><i style="--w:' + i.completed + '%"></i></span><code>' + i.completed + '%</code></div></button>';
+      }
+      return '<button type="button" class="row irow" data-id="' + i.id + '" ' + pressed + '><span class="rt">' + i.title + '</span>' +
+        '<span class="track"><b style="left:' + i.from + '%;width:' + (i.to - i.from) + '%">' + i.projects.join(' · ') + '</b></span></button>';
+    }
+
+    function detailData(it) {
+      var v = state.view, P, act, summary, next;
+      if (v === 'issues') {
+        P = [['Status', stIcon(it.status) + STATUS[it.status]], ['Priority', priIcon(it.pri) + PRI[it.pri]], ['Project', '<span class="chip">' + it.project + '</span>'], ['Cycle', '<span class="chip mono">' + it.cycle + '</span>'], ['Assignee', av(it.who)]];
+        act = [[it.who, 'moved ' + it.id + ' to ' + STATUS[it.status], '2h'], ['AI', 'suggested a related issue in ' + it.project, '5h'], ['MR', 'commented on the scope', '1d']];
+        summary = it.id + ' “' + it.title + '” is ' + STATUS[it.status] + ' with ' + PRI[it.pri].toLowerCase() + ' priority in the ' + it.project + ' project (' + it.cycle + ').';
+        next = { backlog: 'Estimate the work and decide whether to schedule it in an upcoming cycle.', todo: 'Assign an owner and pull it into the current cycle.', progress: 'Link the related pull request and share a short update with the project.', review: 'Request a final review, then move the issue to Done once approved.', done: 'Note any follow-ups and include it in the next project update.' }[it.status];
+        return { kick: it.id, title: it.title, props: P, act: act, summary: summary, next: next };
+      }
+      if (v === 'projects') {
+        P = [['Status', stIcon(it.status) + (it.status === 'progress' ? 'In Progress' : 'Planned')], ['Progress', '<span class="pbar" style="width:90px"><i style="--w:' + it.progress + '%"></i></span> ' + it.progress + '%'], ['Issues', it.count + ' linked'], ['Lead', av(it.lead)]];
+        return { kick: 'PROJECT', title: it.title, props: P, act: [[it.lead, 'posted a project update', '3h'], ['AI', 'flagged one blocked issue', '1d'], ['MR', 'added a milestone', '2d']],
+          summary: it.title + ' is ' + (it.status === 'progress' ? 'in progress' : 'planned') + ' at ' + it.progress + '% with ' + it.count + ' linked issues.', next: 'Review the remaining issues and post a short project update.' };
+      }
+      if (v === 'cycles') {
+        P = [['State', it.state[0].toUpperCase() + it.state.slice(1)], ['Scope', it.scope + ' issues'], ['Completed', it.completed + '%'], ['Projects', it.projects]];
+        return { kick: 'CYCLE', title: it.title, props: P, act: [['AK', 'added 2 issues to scope', '1d'], ['AI', 'summarized cycle progress', '1d'], ['JT', 'moved 1 issue to next cycle', '2d']],
+          summary: it.title + ' is ' + it.state + ' with ' + it.scope + ' issues in scope; ' + it.completed + '% completed.', next: 'Review unfinished issues and roll them into the next cycle if needed.' };
+      }
+      P = [['Status', it.state[0].toUpperCase() + it.state.slice(1)], ['Projects', it.projects.map(function (p) { return '<span class="chip">' + p + '</span>'; }).join('')], ['Progress', it.progress + '%']];
+      return { kick: 'INITIATIVE', title: it.title, props: P, act: [['LS', 'linked a project', '4h'], ['AI', 'drafted an initiative update', '1d'], ['AK', 'adjusted the timeline', '3d']],
+        summary: it.title + ' connects ' + it.projects.join(' and ') + ' to a broader goal.', next: 'Check project health and update the roadmap timeline.' };
+    }
+
+    function renderDetail(it) {
+      clearInterval(typeTimer);
+      if (!it) { elDetail.innerHTML = '<p class="empty">Nothing to show for this filter.</p>'; return; }
+      var d = detailData(it);
+      elDetail.innerHTML =
+        '<div class="d-head"><div class="d-kick">' + d.kick + '</div><div class="d-title">' + d.title + '</div></div>' +
+        '<dl class="props d-sec">' + d.props.map(function (p) { return '<dt>' + p[0] + '</dt><dd>' + p[1] + '</dd>'; }).join('') + '</dl>' +
+        '<div class="d-sec"><h4>Activity</h4><ul class="act">' + d.act.map(function (a) { return '<li>' + av(a[0]) + '<span>' + a[1] + '</span><time>' + a[2] + '</time></li>'; }).join('') + '</ul></div>' +
+        '<div class="agent"><div class="agent-head"><i aria-hidden="true"></i>AI agent</div>' +
+        '<div class="agent-chips"><button type="button" data-ask="summary">Summarize</button><button type="button" data-ask="next">Suggest next steps</button><button type="button" data-ask="update">Draft update</button></div>' +
+        '<div class="agent-out" id="agentOut" aria-live="polite"></div><div class="agent-note" id="agentNote" hidden>Illustrative response — not from a live agent.</div></div>';
+      elDetail._d = d;
+    }
+
+    function render(keepSel) {
+      var list = items();
+      var sel = state.sel[state.view];
+      if (!list.some(function (i) { return i.id === sel; })) { sel = list.length ? list[0].id : null; state.sel[state.view] = sel; }
+      elH.textContent = VIEWS[state.view] + (state.view === 'issues' && state.team ? ' · ' + state.team : '');
+      elTabs.innerHTML = TABS[state.view].map(function (t) {
+        return '<button type="button" role="tab" class="tab" data-tab="' + t[0] + '" aria-selected="' + (state.tab === t[0]) + '">' + t[1] + '</button>';
+      }).join('');
+      elList.innerHTML = list.length ? list.map(function (i) { return rowHTML(i, sel); }).join('') : '<p class="empty">No matches. Try another tab or clear the filter.</p>';
+      $$('.side-btn', root).forEach(function (b) {
+        var cur = b.dataset.view ? (b.dataset.view === state.view && !state.team) : (b.dataset.team === state.team && state.view === 'issues');
+        b.setAttribute('aria-current', String(cur));
+      });
+      elNew.style.display = state.view === 'issues' ? '' : 'none';
+      var current = list.filter(function (i) { return i.id === sel; })[0];
+      renderDetail(current);
+    }
+
+    function toast(msg) {
+      elToast.textContent = msg; elToast.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { elToast.classList.remove('show'); }, 2400);
+    }
+    function type(text) {
+      var out = $('#agentOut'), note = $('#agentNote'); if (!out) return;
+      clearInterval(typeTimer); note.hidden = false;
+      if (REDUCED) { out.textContent = text; return; }
+      var i = 0; out.textContent = '';
+      typeTimer = setInterval(function () { i += 2; out.textContent = text.slice(0, i); if (i >= text.length) clearInterval(typeTimer); }, 16);
+    }
+
+    on(root, 'click', function (e) {
+      var side = e.target.closest('.side-btn');
+      if (side) {
+        if (side.dataset.view) { state.view = side.dataset.view; state.team = null; }
+        else { state.view = 'issues'; state.team = state.team === side.dataset.team ? null : side.dataset.team; }
+        state.tab = DEFTAB[state.view]; render(); return;
+      }
+      var tab = e.target.closest('.tab');
+      if (tab) { state.tab = tab.dataset.tab; render(); var again = $('.tab[data-tab="' + state.tab + '"]', elTabs); if (again) again.focus(); return; }
+      var row = e.target.closest('#wsList [data-id]');
+      if (row) {
+        state.sel[state.view] = row.dataset.id;
+        $$('#wsList [data-id]').forEach(function (r) { r.setAttribute('aria-pressed', String(r === row)); });
+        var it = items().filter(function (i) { return i.id === row.dataset.id; })[0]; renderDetail(it); return;
+      }
+      var ask = e.target.closest('[data-ask]');
+      if (ask && elDetail._d) {
+        var d = elDetail._d, k = ask.dataset.ask;
+        type(k === 'summary' ? d.summary : k === 'next' ? d.next : 'Draft update: “' + d.title + '” is moving forward. Remaining work is tracked in the workspace, and the next checkpoint will be shared with the team.');
+      }
+    });
+    on(elTabs, 'keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var tabs = $$('.tab', elTabs), i = tabs.indexOf(document.activeElement); if (i < 0) return;
+      tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].click();
+    });
+    on(elQ, 'input', function () { state.q = elQ.value; render(); });
+    on(elNew, 'click', function () {
+      if (draftCount >= 3) { toast('Illustrative preview — draft limit reached.'); return; }
+      draftCount++;
+      var id = 'ENG-' + (169 + draftCount);
+      issues.unshift({ id: id, title: 'Untitled issue (illustrative draft)', status: 'todo', pri: 'med', project: 'Onboarding', cycle: 'Cycle 24', who: 'YOU' });
+      state.view = 'issues'; state.tab = 'all'; state.team = null; state.q = ''; elQ.value = ''; state.sel.issues = id;
+      render(); toast('Added an illustrative draft — nothing is saved.');
+    });
+    render();
+    cleanups.push(function () { clearInterval(typeTimer); clearTimeout(toastTimer); });
+  })();
+
+  /* ---------- Cleanup ---------- */
+  on(window, 'pagehide', function () { stopLens(); cleanups.forEach(function (f) { try { f(); } catch (e) {} }); });
+})();
+</script>
+
+<!-- ==========================================================================
+     KOI SCRIPT — Three.js 0.170.0 crystal-glass koi following the scroll poses
+     ========================================================================== -->
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const GLB_URL = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261104_151843_47d87652-1c40-465c-b0d6-cd94c22a9d3e.glb';
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.getElementById('koi');
+
+/* Poses: hero, product, dashboard, workflows, teams, cta */
+const DESK = [
+  { x: 0.02,  y: 0.16,  s: 0.72, yaw: 0.18,  pitch: -0.92, roll: 0.05 },
+  { x: -0.66, y: -0.60, s: 0.42, yaw: 0.50,  pitch: 0.20,  roll: -0.10 },
+  { x: 0.50,  y: -0.50, s: 0.46, yaw: -0.35, pitch: 0.32,  roll: 0.10 },
+  { x: 0.40,  y: -0.78, s: 0.50, yaw: 0.55,  pitch: -0.05, roll: 0.08 },
+  { x: -0.42, y: -0.42, s: 0.60, yaw: 3.00,  pitch: 0.12,  roll: -0.06 },
+  { x: -0.70, y: 0.56,  s: 0.48, yaw: 0.30,  pitch: -0.14, roll: 0.05 }
+];
+const MOB = [
+  { x: 0.12, y: 0.38, s: 0.46 }, { x: 0.42, y: -0.72, s: 0.30 }, { x: -0.35, y: -0.74, s: 0.30 },
+  { x: 0.38, y: -0.74, s: 0.30 }, { x: -0.30, y: -0.76, s: 0.32 }, { x: 0.30, y: -0.74, s: 0.32 }
+];
+const KEYS = ['x', 'y', 's', 'yaw', 'pitch', 'roll'];
+const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+function init() {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  } catch (e) { canvas.remove(); return; }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  camera.position.set(0, 0, 10);
+
+  // Environment + lights
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const hemi = new THREE.HemisphereLight(0xc6b2ff, 0x2a1c80, 0.7);
+  const key = new THREE.DirectionalLight(0xffc8f0, 1.6); key.position.set(3, 5, 6);
+  const rim = new THREE.DirectionalLight(0x8c7bff, 2.8); rim.position.set(-5, -1, -4);
+  scene.add(hemi, key, rim);
+
+  // Scene graph: rig → body → mesh
+  const rig = new THREE.Group(); rig.name = 'rig';
+  const body = new THREE.Group(); body.name = 'body'; body.rotation.order = 'ZYX';
+  const meshGroup = new THREE.Group(); meshGroup.name = 'mesh';
+  body.add(meshGroup); rig.add(body); scene.add(rig); rig.visible = false;
+
+  // Swim shader uniforms (shared)
+  const U = { uTime: { value: 0 }, uFreq: { value: 5.2 }, uSpeed: { value: 6.5 }, uAmp: { value: 0.075 } };
+
+  // Crystal-glass material (fallback colour #b8a4ff if parameters fail)
+  let mat;
+  try {
+    mat = new THREE.MeshPhysicalMaterial({
+      color: 0xc9b4ff, roughness: 0.18, metalness: 0.15,
+      clearcoat: 1, clearcoatRoughness: 0.1,
+      iridescence: 0.85, ior: 1.4, thickness: 480, iridescenceIOR: 1.3,
+      iridescenceThicknessRange: [260, 700],
+      emissive: 0x7a46ff, emissiveIntensity: 0.55,
+      sheen: 0.25, sheenColor: new THREE.Color(0xff9ce6),
+      transparent: true, opacity: 0.95, side: THREE.DoubleSide
+    });
+  } catch (e) {
+    mat = new THREE.MeshStandardMaterial({ color: 0xb8a4ff, roughness: 0.3, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+  }
+  mat.envMap = envTex; mat.envMapIntensity = 0.75;
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uFreq;\nuniform float uSpeed;\nuniform float uAmp;')
+      .replace('#include <begin_vertex>', `
+        vec3 transformed = vec3(position);
+        float tailK = clamp((0.32 - position.x) / 0.82, 0.0, 1.0);
+        transformed.z += sin(position.x * uFreq - uTime * uSpeed) * uAmp * (0.15 + 1.6 * tailK * tailK);
+        transformed.y += cos(position.x * uFreq * 0.5 - uTime * uSpeed * 0.5) * uAmp * 0.12 * tailK;
+      `);
+  };
+  mat.customProgramCacheKey = () => 'koi-swim-v1';
+
+  /* ---------- Load + prepare GLB ---------- */
+  new GLTFLoader().load(GLB_URL, (gltf) => {
+    try { prepare(gltf); } catch (err) { console.warn('Koi preparation failed', err); canvas.remove(); return; }
+    rig.visible = true; onResize(); schedule();
+  }, undefined, () => { canvas.remove(); });
+
+  function prepare(gltf) {
+    gltf.scene.updateMatrixWorld(true);
+    const geos = [];
+    // Bake world transforms into cloned geometry
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      const g = o.geometry.clone();
+      g.applyMatrix4(o.matrixWorld);
+      Object.keys(g.attributes).forEach(n => { if (n !== 'position' && n !== 'normal') g.deleteAttribute(n); });
+      if (!g.attributes.normal) g.computeVertexNormals();
+      geos.push(g);
+    });
+    if (!geos.length) throw new Error('No meshes');
+    const bounds = () => { const b = new THREE.Box3(); geos.forEach(g => { g.computeBoundingBox(); b.union(g.boundingBox); }); return b; };
+    const apply = (m) => geos.forEach(g => g.applyMatrix4(m));
+
+    // Rotate the longest axis onto +X
+    let size = bounds().getSize(new THREE.Vector3());
+    if (size.y >= size.x && size.y >= size.z) apply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2));
+    else if (size.z >= size.x && size.z >= size.y) apply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
+
+    // Ensure the head (bulkier end) points toward +X; flat fin end is the tail
+    let box = bounds(); size = box.getSize(new THREE.Vector3());
+    const L = size.x, slab = 0.18 * L;
+    const front = new THREE.Box3(), back = new THREE.Box3(), v = new THREE.Vector3();
+    geos.forEach(g => {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        if (v.x > box.max.x - slab) front.expandByPoint(v);
+        else if (v.x < box.min.x + slab) back.expandByPoint(v);
+      }
+    });
+    const score = b => { const s = b.getSize(new THREE.Vector3()); return Math.min(s.y, s.z); };
+    if (score(back) > score(front)) apply(new THREE.Matrix4().makeRotationY(Math.PI));
+
+    // Centre + normalise length to 1
+    box = bounds(); const c = box.getCenter(new THREE.Vector3()); const len = box.getSize(new THREE.Vector3()).x || 1;
+    apply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+    apply(new THREE.Matrix4().makeScale(1 / len, 1 / len, 1 / len));
+
+    geos.forEach(g => {
+      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; meshGroup.add(m);
+    });
+  }
+
+  /* ---------- Layout anchors ---------- */
+  let anchors = [0, 1, 2, 3, 4, 5];
+  const el = id => document.getElementById(id);
+  function computeAnchors() {
+    const h = innerHeight, sy = scrollY;
+    const top = e => e.getBoundingClientRect().top + sy;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - h);
+    const d = el('workspace');
+    const raw = [
+      0,
+      top(el('product')) + 0.2 * h,
+      top(d) + d.offsetHeight / 2 - 0.5 * h,
+      top(el('workflows')) + 0.3 * h,
+      top(el('teams')) + 0.3 * h,
+      Math.min(top(el('cta')), maxScroll)
+    ];
+    for (let i = 1; i < raw.length; i++) if (raw[i] <= raw[i - 1] + 1) raw[i] = raw[i - 1] + 1;
+    anchors = raw;
+  }
+
+  function poseAt(y) {
+    const mobile = innerWidth <= 820;
+    const P = DESK.map((p, i) => mobile ? Object.assign({}, p, MOB[i]) : p);
+    let i = 0;
+    while (i < anchors.length - 2 && y >= anchors[i + 1]) i++;
+    const a = anchors[i], b = anchors[i + 1];
+    const t = easeInOutCubic(Math.min(1, Math.max(0, (y - a) / (b - a))));
+    const out = {};
+    KEYS.forEach(k => { out[k] = P[i][k] + (P[i + 1][k] - P[i][k]) * t; });
+    return out;
+  }
+
+  /* ---------- State ---------- */
+  const cur = poseAt(scrollY);
+  let target = Object.assign({}, cur);
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+  let time = 0, clock = 0, vel = 0, lastY = scrollY, last = performance.now(), raf = 0, pending = false;
+  const deg1 = THREE.MathUtils.degToRad(1);
+  const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+
+  function onResize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    computeAnchors();
+    if (REDUCED) { Object.assign(cur, poseAt(scrollY)); target = Object.assign({}, cur); renderStatic(); }
+  }
+
+  function applyPose(idle) {
+    const visH = 2 * Math.tan(halfFov) * camera.position.z;
+    const visW = visH * camera.aspect;
+    const unit = Math.min(visH, visW * 0.9);   // scale relative to the camera frustum
+    const t = clock;
+    rig.position.set(cur.x * visW / 2, cur.y * visH / 2 + (idle ? Math.sin(0.9 * t) * 0.018 : 0), 0);
+    rig.scale.setScalar(Math.max(0.001, cur.s * unit));
+    const wy = idle ? Math.sin(t * 0.7) * 0.04 : 0;
+    const wz = idle ? Math.sin(t * 0.5 + 1.3) * 0.06 : 0;
+    body.rotation.set(cur.roll, cur.yaw + wy, cur.pitch + wz);
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, Math.max(0.0001, (now - last) / 1000)); last = now;
+    clock += dt;
+    const y = scrollY;
+    const instant = (y - lastY) / dt; lastY = y;
+    vel += (instant - vel) * 0.1;
+    const speedUp = Math.min(Math.abs(vel) / 1800, 1.4);
+    time += dt * (1 + speedUp);
+    U.uTime.value = time;
+    U.uAmp.value = 0.07 + 0.03 * speedUp;
+
+    target = poseAt(y);
+    const k = 1 - Math.exp(-3.2 * dt);
+    KEYS.forEach(key => { cur[key] += (target[key] - cur[key]) * k; });
+
+    // Pointer camera tilt (±1°)
+    const kp = 1 - Math.exp(-4 * dt);
+    ptr.x += (ptr.tx - ptr.x) * kp; ptr.y += (ptr.ty - ptr.y) * kp;
+    camera.rotation.y = -ptr.x * deg1; camera.rotation.x = ptr.y * deg1;
+
+    applyPose(true);
+    renderer.render(scene, camera);
+  }
+
+  function renderStatic() {
+    pending = false;
+    if (!rig.visible) return;
+    Object.assign(cur, poseAt(scrollY));
+    U.uTime.value = 0; U.uAmp.value = 0.075;
+    applyPose(false);
+    renderer.render(scene, camera);
+  }
+  function schedule() {
+    if (REDUCED) { if (!pending) { pending = true; requestAnimationFrame(renderStatic); } }
+    else if (!raf) { last = performance.now(); lastY = scrollY; raf = requestAnimationFrame(frame); }
+  }
+
+  const onScroll = () => { if (REDUCED) schedule(); };
+  const onMove = (e) => { ptr.tx = (e.clientX / innerWidth) * 2 - 1; ptr.ty = -((e.clientY / innerHeight) * 2 - 1); };
+  const onLeave = () => { ptr.tx = 0; ptr.ty = 0; };
+  const onVis = () => {
+    if (REDUCED) return;
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else schedule();
+  };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  if (!REDUCED) {
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+  }
+  document.addEventListener('visibilitychange', onVis);
+  let ro = null;
+  if ('ResizeObserver' in window) { ro = new ResizeObserver(() => { computeAnchors(); if (REDUCED) schedule(); }); ro.observe(document.body); }
+  window.addEventListener('load', () => { computeAnchors(); if (REDUCED) schedule(); });
+
+  // Cleanup
+  window.addEventListener('pagehide', () => {
+    cancelAnimationFrame(raf); raf = 0;
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('pointermove', onMove);
+    document.documentElement.removeEventListener('pointerleave', onLeave);
+    document.removeEventListener('visibilitychange', onVis);
+    if (ro) ro.disconnect();
+    meshGroup.children.forEach(m => m.geometry.dispose());
+    mat.dispose(); envTex.dispose(); pmrem.dispose(); renderer.dispose();
+  });
+
+  onResize();
+}
+
+try { init(); } catch (e) { console.warn('Koi scene unavailable', e); canvas.remove(); }
+</script>
+</body>
+</html>
